@@ -6,7 +6,7 @@
 
 ## 顶层结构
 
-`body` 的顶层节点必须是根节点 `doc`。根节点通常不直接包含 `text`，而是通过 `content` 放置段落、引用、图片、音频、PDF、代码块等 block 节点。空段落可以写成只有 `type` 的 `paragraph`，常用于表示段落间的空行。
+`body` 的顶层节点必须是根节点 `doc`。根节点通常不直接包含 `text`，而是通过 `content` 放置段落、标题、引用、图片、音频、PDF、代码块等 block 节点。空段落可以写成只有 `type` 的 `paragraph`，常用于表示段落间的空行。
 
 ```json
 {
@@ -39,7 +39,7 @@
 |------|------|------|------|
 | `type` | string | 是 | 节点类型。顶层必须是 `doc`，其它节点按 block、inline、marks 分类使用。 |
 | `text` | string | 否 | 节点文本。通常只用于 `text` 类型节点。 |
-| `content` | array[NoteAtom] | 否 | 子节点列表。通常用于 `doc`、`paragraph`、`quote`、`codeblock` 等可承载内容的节点。 |
+| `content` | array[NoteAtom] | 否 | 子节点列表。通常用于 `doc`、`paragraph`、`heading`、`quote`、`codeblock` 等可承载内容的节点。 |
 | `marks` | array[NoteAtom] | 否 | 文本标记列表。通常用于 `text` 节点，用来描述样式或链接。 |
 | `attrs` | object<string,string> | 否 | 节点属性。不同节点使用不同属性，属性值按字符串传递。 |
 
@@ -49,6 +49,7 @@
 |------|------|------|
 | `doc` | 根节点 | 笔记正文的顶层节点，顶层节点必须使用该类型。 |
 | `paragraph` | block | 段落节点，通常通过 `content` 包含一个或多个 `text` inline 节点。 |
+| `heading` | block | 标题节点，通过 `attrs.level` 指定级别，只支持字符串 `"1"`、`"2"`、`"3"`，分别对应 H1、H2、H3。通常通过 `content` 包含一个或多个 `text` inline 节点。 |
 | `text` | inline | 文本节点，正文文字写在 `text` 字段中。 |
 | `quote` | block | 引用块，通常通过 `content` 直接包含一个或多个 `text` 节点。 |
 | `note` | block | 内链笔记，通过 `attrs.uuid` 指定被引用的笔记 ID。 |
@@ -75,6 +76,7 @@
 | `name` | `pdf` | PDF 展示名，通常使用上传返回的 `file_name`。 |
 | `size` | `pdf` | PDF 文件大小，单位字节，通常使用上传返回的 `file_size` 字符串形式。 |
 | `language` | `codeblock` | 代码块语言，支持的语言列表参见 Shiki languages: https://shiki.style/languages |
+| `level` | `heading` | 标题级别，只能使用字符串 `"1"`、`"2"`、`"3"`，分别对应 H1、H2、H3。 |
 
 ## 文本与 marks
 
@@ -175,6 +177,23 @@
   "attrs": {
     "uuid": "note-id"
   }
+}
+```
+
+### 标题
+
+```json
+{
+  "type": "heading",
+  "attrs": {
+    "level": "2"
+  },
+  "content": [
+    {
+      "type": "text",
+      "text": "这是 H2 标题"
+    }
+  ]
 }
 ```
 

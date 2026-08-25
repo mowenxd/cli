@@ -19,6 +19,7 @@ metadata:
 * 用户要“创建/发布/写一篇墨问笔记”时，使用 `mocli note create`。这是写入操作，执行前必须确认用户确实要创建笔记，尤其是带 `--publish` 自动发布时。
 * 用户要“编辑/修改/更新已有墨问笔记正文”时，使用 `mocli note edit`。这是写入操作，执行前必须确认目标笔记 ID、完整替换后的正文来源、已完成覆盖风险强制门禁，以及用户确实要覆盖原笔记正文。
 * 用户要“设置/修改笔记隐私/公开或私有某篇笔记/设置部分公开规则”时，使用 `mocli note set`。这是写入操作，执行前必须确认目标笔记 ID 和隐私设置；当前 `note set` 只支持隐私设置，不用于修改正文、标签或发布内容。
+* 用户要“查看某篇笔记当前有哪些标签”时，使用 `mocli note tag --note-id <note-id>`。这是读取操作，不会修改笔记标签。
 * 用户要“设置/追加/移除/覆盖某篇笔记的标签”时，使用 `mocli note tag`。这是写入操作，执行前必须确认目标笔记 ID 和标签操作；`--reset` 是覆盖全量标签，会忽略同次命令里的 `--append` 和 `--remove`。
 * 用户要“查看某篇笔记详情/笔记信息/引用笔记/评论”且已经有笔记 ID 时，使用 `mocli note info --show-comment --show-refer`。这是读取操作；只有在编辑笔记前需要获取当前 NoteAtom 时才额外添加 `--show-atom`，其它场景避免使用 `--show-atom`。
 * 用户要“搜索某关键词相关笔记”时，使用 `mocli notes search`。
@@ -65,8 +66,8 @@ metadata:
 
 ### 内容格式化流程
 
-  * 用户提供 Markdown 文件：读取 Markdown，转换为正文树 JSON。普通段落转 `paragraph`，空行可转空 `paragraph`；加粗、链接、高亮、行内代码等可表达样式转为 `marks`；遇到本地图片、音频或 PDF 文件引用时，按“正文资源引用处理流程”确认是否上传并转换为资源节点；不支持的 Markdown 结构保守转为纯文本段落。
-  * 用户提供 HTML 文件：解析或提取正文内容，转换为正文树 JSON。支持的内联样式和链接转为 `marks`；遇到 `<img>` 或明确指向图片、音频、PDF 的 `<a href>` 时，按“正文资源引用处理流程”确认是否上传并转换为资源节点；不支持的标签应提取其中有用的可读文字并按原文语义转为文本节点，不要把 HTML 标签源码本身保存到笔记中。
+  * 用户提供 Markdown 文件：读取 Markdown，转换为正文树 JSON。一级至三级标题分别转为 `heading` 节点，并写入 `attrs.level` 为字符串 `"1"`、`"2"`、`"3"`；任何超过三级的标题（包括 H4、H5、H6、H7、H8 及更高层级）都不生成 `heading`，改为带 `bold` mark 的 `paragraph`，保留标题文本和可表达的内联样式；普通段落转 `paragraph`，空行可转空 `paragraph`；加粗、链接、高亮、行内代码等可表达样式转为 `marks`；遇到本地图片、音频或 PDF 文件引用时，按“正文资源引用处理流程”确认是否上传并转换为资源节点；不支持的 Markdown 结构保守转为纯文本段落。
+  * 用户提供 HTML 文件：解析或提取正文内容，转换为正文树 JSON。`<h1>`、`<h2>`、`<h3>` 分别转为 `attrs.level` 为字符串 `"1"`、`"2"`、`"3"` 的 `heading` 节点；任何超过三级的标题（包括标准的 `<h4>`、`<h5>`、`<h6>`，以及上游解析出的 H7、H8 等更高层级标题）都改为带 `bold` mark 的 `paragraph`，保留标题文本和可表达的内联样式；支持的内联样式和链接转为 `marks`；遇到 `<img>` 或明确指向图片、音频、PDF 的 `<a href>` 时，按“正文资源引用处理流程”确认是否上传并转换为资源节点；不支持的标签应提取其中有用的可读文字并按原文语义转为文本节点，不要把 HTML 标签源码本身保存到笔记中。
   * 用户提供 text 文件或直接粘贴正文：按段落拆分为 `paragraph` 和 `text` 节点；空行可转为空 `paragraph`。
   * 用户只提供自然语言描述：先根据描述生成笔记正文，再转换为正文树 JSON；如果标题、标签、是否发布等关键信息不明确，先向用户确认。
   * 正文块之间的段落间距按 [`mo-note-content - 段落间距`](../mo-shared/references/mo-note-content-schema.md#段落间距) 处理，相邻正文块之间默认插入一个空段落。
@@ -108,9 +109,9 @@ metadata:
 ### 覆盖风险强制门禁
 
   * 执行任何 `mocli note edit` 前，必须先检查最终要提交的完整正文树；没有完成检查时，不要执行编辑命令。
-  * 支持节点类型仅包括：`doc`、`paragraph`、`text`、`quote`、`note`、`image`、`audio`、`pdf`、`codeblock`；支持 marks 类型仅包括：`highlight`、`link`、`bold`、`code`。
+  * 支持节点类型仅包括：`doc`、`paragraph`、`heading`、`text`、`quote`、`note`、`image`、`audio`、`pdf`、`codeblock`；支持 marks 类型仅包括：`highlight`、`link`、`bold`、`code`。`heading.attrs.level` 只支持字符串 `"1"`、`"2"`、`"3"`，分别表示 H1、H2、H3。
   * 检查范围包括正文树里所有节点的 `type`，以及所有 `marks[].type`；从 `note info --show-atom` 获取 `reply.info.content.ast` 后，也必须先做这一步。
-  * 如果发现不支持的 `type` 或 `marks[].type`，例如 `gallery`、`video`、`heading`、`h1`、`h2`、`h3`，立即停止，不要执行 `mocli note edit`。先列出不支持节点类型和可识别的节点信息，明确提示“覆盖提交后这些节点可能被过滤并造成数据丢失”，等待用户明确确认仍要继续覆盖后，才可以执行编辑命令。
+  * 如果发现不支持的 `type` 或 `marks[].type`，例如 `gallery`、`video`、`h1`、`h2`、`h3`，立即停止，不要执行 `mocli note edit`。先列出不支持节点类型和可识别的节点信息，明确提示“覆盖提交后这些节点可能被过滤并造成数据丢失”，等待用户明确确认仍要继续覆盖后，才可以执行编辑命令。
   * 风险提示必须发生在首次执行 `mocli note edit` 之前；不要先覆盖提交，再事后解释或道歉。
 
 可选参数：
@@ -193,7 +194,7 @@ metadata:
 
 ## mocli note tag [--note-id] [--reset] [--append] [--remove]
 
-本命令用于管理已有墨问笔记的标签。标签管理属于写入操作，执行命令前必须向用户确认目标笔记 ID、标签名称和操作类型。
+本命令用于查看或管理已有墨问笔记的标签。仅传 `--note-id`、不传 `--reset`、`--append`、`--remove` 时，返回该笔记当前标签列表，是读取操作；传入任一标签操作参数时才会修改标签，执行前必须向用户确认目标笔记 ID、标签名称和操作类型。
 
 可选参数：
 
@@ -204,6 +205,7 @@ metadata:
 
 ### 标签操作说明
 
+  * 仅传 `--note-id` 时，查询并返回该笔记当前标签列表，不修改标签。
   * `--reset` 表示全量覆盖，适合用户说“把标签设为/改成/只保留这些标签”。
   * `--append` 表示增量追加，适合用户说“给这篇笔记加上/补充标签”。
   * `--remove` 表示增量移除，适合用户说“删除/去掉某个标签”。
@@ -220,6 +222,7 @@ metadata:
 
 ### 使用原则
 
+  * 用户说“这篇笔记有哪些标签/查看这篇笔记当前标签”时，只传 `--note-id` 查询，不添加 `--reset`、`--append`、`--remove`，也不需要写入前确认。
   * 用户说“标签改成 A、B”或“只保留 A、B 标签”，使用 `--reset "A,B"`。
   * 用户说“加上 A 标签/补一个 A 标签”，使用 `--append "A"`。
   * 用户说“去掉 A 标签/删除 A 标签”，使用 `--remove "A"`。
@@ -229,6 +232,7 @@ metadata:
 
 ### 使用示例
 
+  * 查看笔记当前标签 `mocli note tag --note-id note-123`
   * 覆盖笔记全部标签 `mocli note tag --note-id note-123 --reset "AI,产品思考"`
   * 给笔记追加标签 `mocli note tag --note-id note-123 --append "灵感"`
   * 从笔记移除标签 `mocli note tag --note-id note-123 --remove "旧标签"`
