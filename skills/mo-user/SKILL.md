@@ -48,6 +48,7 @@ metadata:
       "uid": "Qiz5hxiY5wr5L76fyd8Kv",
       "name": "精卫鸟.",
       "intro": "一只小小鸟，订阅我的没几个人，所以你们都是特殊的。。",
+      "home_url": "https://mowen.cn/u/Qiz5hxiY5wr5L76fyd8Kv",
       "regist_at": 1700000000
     },
     "counter": {
@@ -108,7 +109,7 @@ metadata:
 
 ### 结果解析规则
 
-  * 展示用户资料时，优先展示 `reply.info.name`、`reply.info.uid`、`reply.info.intro`。
+  * 展示用户资料时，优先展示 `reply.info.name`、`reply.info.uid`、`reply.info.intro`；`reply.info.home_url` 的链接展示遵循共享展示规则。
   * 展示计数时，从 `reply.counter` 读取关注数、粉丝数、公开笔记数、付费笔记数和合集数；字段缺失时不要编造。
   * 明确查询单个用户资料时，默认执行 `mocli user info --uid <uid> --note`，除非用户要求只看基础信息或要节省请求成本。
   * 使用 `--note` 后，不要把 `note_idx` / `notes` 当作完整首页笔记列表；它们只是画像采样数据，每个分类下通常只覆盖前若干条。
@@ -118,7 +119,7 @@ metadata:
 
 ### 展示建议
 
-  * 基础资料：展示 `info.name`、`info.uid`、`info.intro`；简介为空时说明用户未填写简介，不要自行补写。
+  * 基础资料：展示 `info.name`、`info.uid`、`info.intro`；`info.home_url` 的链接展示遵循共享展示规则。简介为空时说明用户未填写简介，不要自行补写。
   * 注册时间：展示 `info.regist_at`；如果为空或为 `0`，跳过即可。
   * 会员信息：如果 `info.member.is_member` 为真，可简要展示会员状态；不要展示或推断会员权益、付费金额等未返回信息。
   * 计数信息：关注数、粉丝数、公开笔记数、付费笔记数、合集数从 `counter` 读取；字段缺失时不要编造。

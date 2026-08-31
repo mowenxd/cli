@@ -373,7 +373,7 @@ metadata:
 
 ### 展示建议
 
-  * 标题：`info.title`
+  * 标题：`info.title`；`info.url` 的链接展示遵循共享展示规则。
   * 作者：优先使用 `users[info.uid].name`；如果 `users` 中没有对应用户，只展示 `info.uid`，不要猜测昵称。
   * 介绍：`info.brief`
   * 全文字数：`info.content.word_count`

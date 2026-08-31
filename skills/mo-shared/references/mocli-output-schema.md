@@ -18,6 +18,7 @@
 | `uid` | string | 墨问 UID | - |
 | `name` | string | 墨问昵称 | - |
 | `intro` | string | 墨问个人介绍 | - |
+| `home_url` | string | 用户首页链接 | - |
 | `regist_at` | integer | 注册墨问时间，时间戳(s) | - |
 | `member` | object | 墨会员信息 | [`UserMemberInfo - 用户会员信息`](#user-member-info) |
 
