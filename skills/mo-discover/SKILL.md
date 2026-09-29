@@ -139,6 +139,16 @@ metadata:
         "name": "精卫鸟.",
         "intro": "一只小小鸟，订阅我的没几个人，所以你们都是特殊的。。"
       }
+    },
+    "comms": {
+      "td2dQ5WXhKKD-h4PeN-Ks": {
+        "comment_id": "td2dQ5WXhKKD-h4PeN-Ks",
+        "uid": "0W1rAu9TJPU9ZFy_eOgqv",
+        "created_at": 1777305900000,
+        "host_uid": "vtv_PV1fEMBb-8_BPlmDu",
+        "host_id": "rdIP8aEyBDz_c38q3h0TC",
+        "content_html": "<p>写得太好了</p>"
+      }
     }
   }
 }
@@ -158,6 +168,7 @@ metadata:
 | `follow_fee_notes` | map[string]ActivityEventFollowFeeNote | `当前用户`关注的人发布**付费**笔记（joins 无数据）、更新**付费**合集（joins 有数据）事件详情 `Map`，键为事件 `eid`。 | [`ActivityEventFollowFeeNote - 关注付费笔记动态`](#activity-event-follow-fee-note) |
 | `notes` | map[string]NoteInfo | 笔记信息 `Map`，键为笔记 ID。动态详情中出现 `note_id`、`target_id`、`joins` 等代表笔记 id 的字段时，可用该字段补齐笔记标题、摘要、链接等信息。 | [`NoteInfo - 笔记信息`](../mo-shared/references/mocli-output-schema.md#note-info) |
 | `users` | map[string]UserInfo | 用户信息 `Map`，键为用户 UID。可用于补齐事件发起人、笔记作者等用户信息。 | [`UserInfo - 用户信息`](../mo-shared/references/mocli-output-schema.md#user-info) |
+| `comms` | map[string]CommentInfo | 评论信息 `Map`，键为评论 ID。评论事件（`comments[eid]`）中的评论正文等信息，用 `cmt_id` 到该字段查找。 | [`CommentInfo - 评论信息`](../mo-shared/references/mocli-output-schema.md#comment-info) |
 
 <a id="activity-event"></a>
 ### ActivityEvent - 动态事件
@@ -190,7 +201,7 @@ metadata:
 | 字段 | 类型 | 说明 |
 |------|------|------|
 | `cmt_uid` | string | 评论发起者 UID。到 `users[cmt_uid]` 获取评论用户昵称、简介等信息。 |
-| `cmt_id` | string | 评论 ID。当前动态列表通常只给出评论 ID，不一定包含评论正文。 |
+| `cmt_id` | string | 评论 ID。评论正文等信息到 `comms[cmt_id]` 中查找（如 `content_html`）。 |
 | `cmt_p_uid` | string | 被回复评论的作者 UID。为空时表示这是对笔记的直接评论；非空时表示回复某人的评论。 |
 | `cmt_p_id` | string | 被回复评论 ID。为空时表示这是对笔记的直接评论；非空时表示回复某条评论。 |
 | `target_uid` | string | 被评论笔记的作者 UID。通常是当前认证用户，也可到 `users[target_uid]` 获取作者信息。 |
@@ -200,7 +211,7 @@ metadata:
 
   * 当 `cmt_p_id` 为空时，展示为：`users[cmt_uid].name` 评论了 `notes[target_id].title`。
   * 当 `cmt_p_id` 非空时，展示为：`users[cmt_uid].name` 回复了 `users[cmt_p_uid].name` 在 `notes[target_id].title` 下的评论。
-  * 如果评论正文不在 `comments[eid]` 中，不要编造正文；只展示评论 ID `cmt_id` 和关联笔记信息。
+  * 评论正文用 `cmt_id` 到 `comms` 中查找，取 `comms[cmt_id].content_html` 展示；如果 `comms[cmt_id]` 不存在，不要编造正文，只展示评论 ID `cmt_id` 和关联笔记信息。
   * 如果 `notes[target_id]` 或相关用户信息缺失，保留 ID 展示。
 
 <a id="activity-event-follow-note"></a>
@@ -228,7 +239,7 @@ metadata:
   * 以 `reply.events` 的顺序作为展示顺序，不要直接遍历各类详情 Map。
   * 对每个事件，将 `eid` 转为字符串后，依次在 `follows`、`favors`、`collects`、`comments`、`trades`、`follow_notes`、`follow_fee_notes` 中查找对应详情。
   * 若命中 `favors[eid]`，展示为某用户点赞了某篇笔记；使用 `favor_uid` 找点赞用户，使用 `target_id` 找笔记，使用 `target_uid` 找笔记作者。
-  * 若命中 `comments[eid]`，展示为某用户评论或回复了某篇笔记；使用 `cmt_uid` 找评论用户，使用 `target_id` 找笔记；当 `cmt_p_id` 非空时，再使用 `cmt_p_uid` 找被回复用户。
+  * 若命中 `comments[eid]`，展示为某用户评论或回复了某篇笔记；使用 `cmt_uid` 找评论用户，使用 `target_id` 找笔记；当 `cmt_p_id` 非空时，再使用 `cmt_p_uid` 找被回复用户；评论正文使用 `cmt_id` 到 `comms` 中查找。
   * 若命中 `follow_notes[eid]`，展示为`当前用户`关注的人发布了新笔记或者更新了合集；使用 `note_uid` 找作者，使用 `note_id` 找笔记标题、摘要和链接；如果 `joins` 不为空，使用 `joins` 中的笔记 ID 找子笔记的标题、摘要和链接。
   * 若命中 `follow_fee_notes[eid]`，展示为`当前用户`关注的人发布了付费笔记或更新付费合集；使用 `note_uid` 找作者，使用 `note_id` 找笔记标题、摘要和链接；如果 `joins` 不为空，使用 `joins` 中的笔记 ID 找子笔记的标题、摘要和链接。
   * 若命中收藏、关注、交易等 Map，应优先使用详情对象里的 UID、note_id、target_id、comment/content 等字段，并通过 `users`、`notes` 补齐昵称和笔记标题。
