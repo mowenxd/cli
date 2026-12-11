@@ -68,9 +68,11 @@ metadata:
 
   * 用户提供 Markdown 文件：读取 Markdown，转换为正文树 JSON。一级至三级标题分别转为 `heading` 节点，并写入 `attrs.level` 为字符串 `"1"`、`"2"`、`"3"`；任何超过三级的标题（包括 H4、H5、H6、H7、H8 及更高层级）都不生成 `heading`，改为带 `bold` mark 的 `paragraph`，保留标题文本和可表达的内联样式；普通段落转 `paragraph`，空行可转空 `paragraph`；加粗、链接、高亮、行内代码等可表达样式转为 `marks`；遇到本地图片、音频或 PDF 文件引用时，按“正文资源引用处理流程”确认是否上传并转换为资源节点；不支持的 Markdown 结构保守转为纯文本段落。
   * 用户提供 HTML 文件：解析或提取正文内容，转换为正文树 JSON。`<h1>`、`<h2>`、`<h3>` 分别转为 `attrs.level` 为字符串 `"1"`、`"2"`、`"3"` 的 `heading` 节点；任何超过三级的标题（包括标准的 `<h4>`、`<h5>`、`<h6>`，以及上游解析出的 H7、H8 等更高层级标题）都改为带 `bold` mark 的 `paragraph`，保留标题文本和可表达的内联样式；支持的内联样式和链接转为 `marks`；遇到 `<img>` 或明确指向图片、音频、PDF 的 `<a href>` 时，按“正文资源引用处理流程”确认是否上传并转换为资源节点；不支持的标签应提取其中有用的可读文字并按原文语义转为文本节点，不要把 HTML 标签源码本身保存到笔记中。
+  * Markdown 列表按 [列表规则](../mo-shared/references/mo-note-content-schema.md#列表) 逐项生成 `list` 节点。普通无序项用 `kind: "bullet"`，有序项用 `kind: "order"`，自定义起始编号用整数字符串写入首项的 `attrs.order`。`[ ]` 转为 `kind: "task", checked: "false"`，`[x]` 或 `[X]` 转为 `kind: "task", checked: "true"`。保留缩进对应的嵌套结构、列表项内的段落、marks 和显式换行。
+  * HTML 列表将 `<ul>` 和 `<ol>` 中的每个 `<li>` 转为对应的无序或有序项。`<ol start>` 设置列表的起始编号，`<li value>` 可为该项指定编号，两者按 [列表规则](../mo-shared/references/mo-note-content-schema.md#列表) 写入字符串 `attrs.order`。只根据当前 `<li>` 自身的 `<input type="checkbox">` 判定是否为待办项，根据是否有 `checked` 属性填写字符串 `"true"` 或 `"false"`。将嵌套列表放在父项中，`<br>` 转为段落内的 `hardBreak`。
   * 用户提供 text 文件或直接粘贴正文：按段落拆分为 `paragraph` 和 `text` 节点；空行可转为空 `paragraph`。
   * 用户只提供自然语言描述：先根据描述生成笔记正文，再转换为正文树 JSON；如果标题、标签、是否发布等关键信息不明确，先向用户确认。
-  * 正文块之间的段落间距按 [`mo-note-content - 段落间距`](../mo-shared/references/mo-note-content-schema.md#段落间距) 处理，相邻正文块之间默认插入一个空段落。
+  * 正文块之间按 [段落间距](../mo-shared/references/mo-note-content-schema.md#段落间距) 处理。同组列表项直接相邻，整组列表与其他正文块之间默认插入一个空段落。
   * 转换后的顶层必须是 `{ "type": "doc", "content": [...] }`。生成后应尽量做 JSON 语法校验，再执行创建命令。
 
 ### 使用原则
@@ -109,7 +111,7 @@ metadata:
 ### 覆盖风险强制门禁
 
   * 执行任何 `mocli note edit` 前，必须先检查最终要提交的完整正文树；没有完成检查时，不要执行编辑命令。
-  * 支持节点类型仅包括：`doc`、`paragraph`、`heading`、`text`、`quote`、`note`、`image`、`audio`、`pdf`、`codeblock`；支持 marks 类型仅包括：`highlight`、`link`、`bold`、`code`。`heading.attrs.level` 只支持字符串 `"1"`、`"2"`、`"3"`，分别表示 H1、H2、H3。
+  * 支持节点类型仅包括：`doc`、`paragraph`、`heading`、`text`、`quote`、`note`、`image`、`audio`、`pdf`、`codeblock`、`list`、`hardBreak`；支持 marks 类型仅包括：`highlight`、`link`、`bold`、`code`。`heading.attrs.level` 只支持字符串 `"1"`、`"2"`、`"3"`，分别表示 H1、H2、H3。
   * 检查范围包括正文树里所有节点的 `type`，以及所有 `marks[].type`；从 `note info --show-atom` 获取 `reply.info.content.ast` 后，也必须先做这一步。
   * 如果发现不支持的 `type` 或 `marks[].type`，例如 `gallery`、`video`、`h1`、`h2`、`h3`，立即停止，不要执行 `mocli note edit`。先列出不支持节点类型和可识别的节点信息，明确提示“覆盖提交后这些节点可能被过滤并造成数据丢失”，等待用户明确确认仍要继续覆盖后，才可以执行编辑命令。
   * 风险提示必须发生在首次执行 `mocli note edit` 之前；不要先覆盖提交，再事后解释或道歉。
@@ -132,6 +134,7 @@ metadata:
   * 用户提供已经格式化好的正文树 JSON：先做 JSON 语法校验，并确认顶层是 `{ "type": "doc", "content": [...] }`。
   * 用户提供 Markdown、HTML、text 文件或粘贴正文：按 `mocli note create` 的内容格式化流程转换为完整正文树 JSON；其中 Markdown/HTML 资源引用同样按“正文资源引用处理流程”处理。
   * 用户要求基于某篇现有笔记做局部修改，且当前上下文没有原始完整正文树时，优先使用 `mocli note info --note-id <note-id> --show-atom` 获取当前 `reply.info.content.ast` 作为编辑基础；如果无法获取完整正文树，再让用户提供原文、导出的正文树 JSON，或补充足够内容来生成完整替换稿。
+  * 在现有正文树上局部修改时，保留未涉及的列表节点及其属性（如有序项的 `order` 和待办项的 `checked`）、顺序和嵌套结构，以及段落内的 `hardBreak` 和文本 marks。新增或修改的列表项遵循[列表规则](../mo-shared/references/mo-note-content-schema.md#列表)。
   * 从 `reply.info.content.ast` 或用户文件读取完整正文树后，要递归检查节点 `type` 和 `marks[].type`；支持范围以“覆盖风险强制门禁”中的列表和 [`mo-note-content - 节点类型`](../mo-shared/references/mo-note-content-schema.md#节点类型) 为准。
   * 临时 JSON 文件只用于命令输入，不要把 API Key 或其它敏感信息写入正文文件。
 

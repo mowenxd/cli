@@ -1,6 +1,6 @@
 {
     "name": "@mowenxd/cli",
-    "version": "0.5.5",
+    "version": "0.6.0",
     "description": "The official CLI for MoWen",
     "keywords": [
         "mo-cli",
